@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}My Orders{% endblock %}
+{% block content %}
+<section class="section">
+    <div class="container">
+        <h2 class="section-title">My Orders</h2>
+        <p class="section-subtitle">History of your sweet treats.</p>
+
+        <div class="glass-strong" style="padding: 24px; margin-top: 20px; overflow-x: auto;">
+            {% if orders %}
+            <table style="width: 100%; border-collapse: collapse; color: var(--text-main);">
+                <thead>
+                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.2); text-align: left;">
+                        <th style="padding: 12px;">Order ID</th>
+                        <th style="padding: 12px;">Date</th>
+                        <th style="padding: 12px;">Items</th>
+                        <th style="padding: 12px;">Total</th>
+                        <th style="padding: 12px;">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <td style="padding: 12px;">#{{ order.id }}</td>
+                        <td style="padding: 12px;">{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td style="padding: 12px;">
+                            <ul style="list-style: none; padding: 0; font-size: 0.9rem;">
+                                {% for item in order.items %}
+                                <li>{{ item.quantity }}x {{ item.menu_item.name if item.menu_item else 'Unavailable item' }}</li>
+                                {% endfor %}
+                            </ul>
+                        </td>
+                        <td style="padding: 12px;">₹{{ order.total_price }}</td>
+                        <td style="padding: 12px;">
+                            <span
+                                style="padding: 4px 10px; border-radius: 999px; background: rgba(246,209,139,0.2); border: 1px solid var(--gold); font-size: 0.8rem;">
+                                {{ order.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p>You haven't placed any orders yet. <a href="{{ url_for('menu') }}" style="color: var(--gold);">Go to
+                    Menu</a></p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

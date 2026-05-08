@@ -1,0 +1,77 @@
+﻿{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="glow-orb one"></div>
+  <div class="glow-orb two"></div>
+  <div class="container hero-grid">
+    <div>
+      <h1>Your favorite sweet treats, fresh and ready every day.</h1>
+      <p>
+        AIRomaCafe serves coffee shakes, donuts, desserts, cakes, waffles and other sweet items only.
+        Enjoy fast service, cozy seating, and handcrafted sweetness in every bite and sip.
+      </p>
+      <div class="hero-actions">
+        <a class="button primary" href="{{ url_for('menu') }}">See Full Menu</a>
+        <a class="button ghost" href="{{ url_for('contact') }}">Reserve a Seat</a>
+      </div>
+      <div class="hero-stats">
+        <div class="glass stat">
+          <h3>20+</h3>
+          <p>Sweet Specials</p>
+        </div>
+        <div class="glass stat">
+          <h3>10 min</h3>
+          <p>Quick Service</p>
+        </div>
+        <div class="glass stat">
+          <h3>Fresh</h3>
+          <p>Made Daily</p>
+        </div>
+      </div>
+    </div>
+    <div class="glass-strong hero-card">
+      <img src="https://images.unsplash.com/photo-1481391032119-d89fee407e44?auto=format&fit=crop&w=1200&q=80"
+        alt="Coffee shake topped with cream and sprinkles" />
+      <div>
+        <h3>Featured: Choco Bliss Shake</h3>
+        <p>Rich coffee shake with whipped cream, chocolate syrup, and cookie crunch.</p>
+      </div>
+      <a class="button ghost" href="{{ url_for('menu') }}">View Sweet Collection</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">Featured Sweet Items</h2>
+    <p class="section-subtitle">Pick your favorites in seconds with a simple, sweet menu for everyone.</p>
+    <div class="cards">
+      <article class="glass card">
+        <img src="https://images.unsplash.com/photo-1530373239216-42518e6b4063?auto=format&fit=crop&w=1200&q=80"
+          alt="Coffee shake in a tall glass" />
+        <h4>Hazelnut Coffee Shake</h4>
+        <p>Cold, creamy, and blended with roasted hazelnut for a smooth dessert drink.</p>
+      </article>
+      <article class="glass card">
+        <img src="https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=1200&q=80"
+          alt="Colorful donuts with glaze" />
+        <h4>Glazed Donut Box</h4>
+        <p>Soft donuts coated in caramel, chocolate, and berry glazes.</p>
+      </article>
+      <article class="glass card">
+        <img src="https://images.unsplash.com/photo-1464305795204-6f5bbfc7fb81?auto=format&fit=crop&w=1200&q=80"
+          alt="Waffles with berries and syrup" />
+        <h4>Berry Waffle Stack</h4>
+        <p>Golden waffles served with whipped cream, berries, and maple drizzle.</p>
+      </article>
+      <article class="glass card">
+        <img src="https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=1200&q=80"
+          alt="Slice of chocolate cake with frosting" />
+        <h4>Triple Layer Cake</h4>
+        <p>Moist chocolate cake layered with silky cream and premium cocoa.</p>
+      </article>
+    </div>
+  </div>
+</section>
+{% endblock %}

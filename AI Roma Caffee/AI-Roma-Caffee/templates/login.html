@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<section class="section">
+    <div class="container" style="max-width: 500px;">
+        <div class="glass-strong" style="padding: 40px;">
+            <h2 class="section-title">Login</h2>
+            <p class="section-subtitle">Welcome back to the glow.</p>
+            <form method="POST" class="form" style="margin-top: 20px;">
+                <input type="text" name="username" placeholder="Username" required>
+                <input type="password" name="password" placeholder="Password" required>
+                <button class="button primary" type="submit"
+                    style="width: 100%; justify-content: center;">Login</button>
+            </form>
+            <p style="margin-top: 20px; text-align: center; color: var(--text-muted);">
+                Don't have an account? <a href="{{ url_for('register') }}" style="color: var(--gold);">Register here</a>
+            </p>
+        </div>
+    </div>
+</section>
+{% endblock %}

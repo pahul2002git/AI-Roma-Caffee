@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Roma Caffee - Diagrams & Flowcharts</title>
+    <!-- Load Mermaid Setup -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    </script>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f4; color: #333; margin: 0; padding: 20px; }
+        .diagram-container { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 40px; text-align: center; }
+        h2 { color: #2c3e50; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px; text-align: left; }
+        .mermaid { margin-top: 20px; display: flex; justify-content: center; }
+    </style>
+</head>
+<body>
+    <h1>AI Roma Caffee — Diagrams & Flowcharts (Second Synopsis)</h1>
+
+    <div class="diagram-container">
+        <h2>1. Level-0 DFD (Context Diagram)</h2>
+        <div class="mermaid">
+            graph LR
+                C[Customer] -- Browses Menu & Places Order --> S((AI Roma Caffee System))
+                C -- Queries Chatbot --> S
+                S -- Confirms Order & Gives AI Replies --> C
+                A[Admin] -- Updates Menu & Stats --> S
+                S -- Shows Dashboard Data --> A
+        </div>
+    </div>
+
+    <div class="diagram-container">
+        <h2>2. Level-1 DFD</h2>
+        <div class="mermaid">
+            graph TD
+                C[Customer] -->|Login Credentials| P1((1.0 Auth Process))
+                A[Admin] -->|Login Credentials| P1
+                P1 -->|Auth Status| D1[(User DB)]
+                
+                C -->|View Items| P2((2.0 Menu Process))
+                P2 -->|Fetch Category| D2[(Menu DB)]
+                
+                C -->|Cart Data| P3((3.0 Order Process))
+                P3 -->|Request AI Suggestion| P5((5.0 AI & Promos))
+                P5 -->|Suggestions & Discount| P3
+                P3 -->|Save Transaction| D3[(Order DB)]
+                
+                P3 -->|Payment Details| P4((4.0 Payment Process))
+                P4 -->|Transaction Receipt| D4[(Payment DB)]
+                
+                A -->|Manage Food/Orders| P6((6.0 Admin Process))
+                P6 -->|Update| D2
+                P6 -->|Update Status| D3
+        </div>
+    </div>
+
+    <div class="diagram-container">
+        <h2>3. Level-2 DFD (Focus on Order & Payment Process)</h2>
+        <div class="mermaid">
+            graph TD
+                Cart[Cart Details] --> P3_1((3.1 Calculate Total))
+                P3_1 --> P3_2((3.2 Apply Gamification Discount))
+                P3_2 --> P3_3((3.3 Validate Payment Input))
+                P3_3 --> P3_4((3.4 Finalize Order))
+                P3_4 --> O_DB[(Order DB)]
+                P3_4 --> P_DB[(Payment DB)]
+        </div>
+    </div>
+
+    <div class="diagram-container">
+        <h2>4. Entity Relationship (ER) Diagram</h2>
+        <div class="mermaid">
+            erDiagram
+                USER {
+                    int id PK
+                    string username
+                    string email
+                    string password_hash
+                    string role "Customer or Admin"
+                }
+                MENU_ITEM {
+                    int id PK
+                    string name
+                    string description
+                    float price
+                    string image_url
+                    string category
+                    boolean is_available
+                }
+                ORDER {
+                    int id PK
+                    int user_id FK
+                    float total_price
+                    string status
+                    datetime created_at
+                }
+                ORDER_ITEM {
+                    int id PK
+                    int order_id FK
+                    int menu_item_id FK
+                    int quantity
+                    float price_at_time
+                }
+                PAYMENT {
+                    int id PK
+                    int order_id FK
+                    int user_id FK
+                    string method
+                    string transaction_id
+                    float amount
+                    string status
+                    datetime paid_at
+                }
+
+                USER ||--o{ ORDER : "places"
+                USER ||--o{ PAYMENT : "makes"
+                ORDER ||--|{ ORDER_ITEM : "contains"
+                MENU_ITEM ||--o{ ORDER_ITEM : "included_in"
+                ORDER ||--o| PAYMENT : "processed_via"
+        </div>
+    </div>
+
+    <div class="diagram-container">
+        <h2>5. Customer Ordering Flowchart</h2>
+        <div class="mermaid">
+            graph TD
+                A([Start]) --> B[Browse Menu]
+                B --> C{Add to Cart?}
+                C -->|Yes| D[Update Cart]
+                C -->|No| B
+                D --> E[Proceed to Checkout]
+                E --> F[AI Recommendations Shown]
+                F --> G{Total >= ₹500?}
+                G -->|Yes| H[Spin the Wheel for Discount]
+                H --> I[Apply Discount]
+                G -->|No| J[Calculate Final Total]
+                I --> J
+                J --> K[Enter Payment Details]
+                K --> L{Validation Pass?}
+                L -->|No| K
+                L -->|Yes| M[Confirm Order & Save to DB]
+                M --> N([End])
+        </div>
+    </div>
+
+    <div class="diagram-container">
+        <h2>6. Admin Menu Management Flowchart</h2>
+        <div class="mermaid">
+            graph TD
+                A([Start]) --> B[Login as Admin]
+                B --> C{Auth Valid?}
+                C -->|No| B
+                C -->|Yes| D[Open Dashboard]
+                D --> E[Select Menu Management]
+                E --> F{Action?}
+                F -->|Add| G[Enter Item Details & Save]
+                F -->|Edit| H[Update Price/Desc & Save]
+                F -->|Delete| I[Remove Item]
+                G --> J[Update Database]
+                H --> J
+                I --> J
+                J --> K([End])
+        </div>
+    </div>
+
+    <div class="diagram-container">
+        <h2>7. Use Case Diagram</h2>
+        <div class="mermaid">
+            graph LR
+                C((Customer))
+                A((Admin))
+                
+                subgraph System [AI Roma Caffee System]
+                    UC1([Login / Register])
+                    UC2([Browse Menu & Categories])
+                    UC3([Chat with AI Bot])
+                    UC4([Play Spin Wheel])
+                    UC5([View AI Suggestions])
+                    UC6([Place Order & Pay])
+                    UC7([Track Order Status])
+                    UC8([Manage Menu Items])
+                    UC9([Update Order Status])
+                    UC10([View Payment Logs])
+                end
+
+                C --- UC1
+                C --- UC2
+                C --- UC3
+                C --- UC4
+                C --- UC5
+                C --- UC6
+                C --- UC7
+
+                A --- UC1
+                A --- UC8
+                A --- UC9
+                A --- UC10
+        </div>
+    </div>
+
+</body>
+</html>

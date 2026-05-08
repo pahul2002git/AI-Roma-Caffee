@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>DFD Level-0 — AI Roma Caffee</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        svg {
+            max-width: 950px;
+            width: 100%;
+            height: auto;
+        }
+
+        .entity-rect {
+            fill: #f0f4ff;
+            stroke: #222;
+            stroke-width: 2;
+        }
+
+        .process-rect {
+            fill: #e8f5e9;
+            stroke: #222;
+            stroke-width: 2.5;
+            rx: 18;
+            ry: 18;
+        }
+
+        .store-rect {
+            fill: #fff8e1;
+            stroke: #222;
+            stroke-width: 2;
+        }
+
+        .label {
+            font-size: 15px;
+            font-weight: 700;
+            fill: #111;
+            text-anchor: middle;
+        }
+
+        .sublabel {
+            font-size: 11px;
+            fill: #555;
+            text-anchor: middle;
+            font-style: italic;
+        }
+
+        .flow-label {
+            font-size: 10.5px;
+            fill: #333;
+        }
+
+        .arrow {
+            stroke: #222;
+            stroke-width: 1.6;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow-back {
+            stroke: #222;
+            stroke-width: 1.6;
+            fill: none;
+            marker-end: url(#arrowhead);
+            stroke-dasharray: 6 3;
+        }
+
+        .title {
+            font-size: 20px;
+            font-weight: 800;
+            fill: #111;
+            text-anchor: middle;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            fill: #666;
+            text-anchor: middle;
+        }
+    </style>
+</head>
+
+<body>
+    <svg viewBox="0 0 920 620" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#222" />
+            </marker>
+        </defs>
+
+        <!-- Title -->
+        <text x="460" y="35" class="title">DFD Level-0 — Context Diagram</text>
+        <text x="460" y="55" class="subtitle">AI Roma Caffee System</text>
+
+        <!-- CUSTOMER Entity -->
+        <rect x="30" y="120" width="170" height="70" class="entity-rect" />
+        <text x="115" y="157" class="label">CUSTOMER</text>
+        <text x="115" y="175" class="sublabel">(External Entity)</text>
+
+        <!-- ADMIN Entity -->
+        <rect x="30" y="420" width="170" height="70" class="entity-rect" />
+        <text x="115" y="457" class="label">ADMIN</text>
+        <text x="115" y="475" class="sublabel">(External Entity)</text>
+
+        <!-- Central Process -->
+        <rect x="330" y="180" width="280" height="220" class="process-rect" />
+        <text x="470" y="275" class="label" style="font-size:17px;">AI ROMA CAFFEE</text>
+        <text x="470" y="300" class="label" style="font-size:17px;">SYSTEM</text>
+        <text x="470" y="325" class="sublabel">Process 0</text>
+
+        <!-- Database Store -->
+        <rect x="720" y="260" width="170" height="60" class="store-rect" />
+        <line x1="720" y1="280" x2="890" y2="280" stroke="#222" stroke-width="1.5" />
+        <text x="805" y="275" class="sublabel">D1</text>
+        <text x="805" y="302" class="label" style="font-size:13px;">SQLite Database</text>
+
+        <!-- ===== CUSTOMER FLOWS ===== -->
+
+        <!-- Customer → System: Registration/Login -->
+        <line x1="200" y1="130" x2="330" y2="200" class="arrow" />
+        <text x="230" y="148" class="flow-label">Registration / Login</text>
+
+        <!-- Customer → System: Browse Menu -->
+        <line x1="200" y1="148" x2="330" y2="240" class="arrow" />
+        <text x="220" y="185" class="flow-label">Browse Menu</text>
+
+        <!-- Customer → System: Place Order -->
+        <line x1="200" y1="160" x2="330" y2="280" class="arrow" />
+        <text x="215" y="222" class="flow-label">Place Order (Cart Items)</text>
+
+        <!-- Customer → System: Payment -->
+        <line x1="200" y1="173" x2="330" y2="320" class="arrow" />
+        <text x="205" y="258" class="flow-label">Payment Details (Card/UPI/COD)</text>
+
+        <!-- Customer → System: Chatbot -->
+        <line x1="200" y1="185" x2="330" y2="360" class="arrow" />
+        <text x="215" y="293" class="flow-label">Chatbot Query</text>
+
+        <!-- System → Customer: Responses -->
+        <line x1="330" y1="380" x2="200" y2="185" class="arrow-back" />
+        <text x="195" y="330" class="flow-label" style="fill:#0d47a1;">Menu Data / Order Confirmation /</text>
+        <text x="195" y="345" class="flow-label" style="fill:#0d47a1;">Payment Receipt / AI Responses</text>
+
+        <!-- ===== ADMIN FLOWS ===== -->
+
+        <!-- Admin → System: Manage -->
+        <line x1="200" y1="435" x2="330" y2="350" class="arrow" />
+        <text x="210" y="400" class="flow-label">Admin Login / Manage Menu /</text>
+        <text x="210" y="415" class="flow-label">Update Orders / Delete Orders</text>
+
+        <!-- System → Admin: Dashboard Data -->
+        <line x1="330" y1="390" x2="200" y2="470" class="arrow-back" />
+        <text x="205" y="460" class="flow-label" style="fill:#0d47a1;">Dashboard Data (Orders,</text>
+        <text x="205" y="475" class="flow-label" style="fill:#0d47a1;">Items, Payments)</text>
+
+        <!-- ===== DATABASE FLOWS ===== -->
+
+        <!-- System → DB -->
+        <line x1="610" y1="275" x2="720" y2="285" class="arrow" />
+        <text x="635" y="268" class="flow-label">Write (Insert /</text>
+        <text x="635" y="282" class="flow-label">Update / Delete)</text>
+
+        <!-- DB → System -->
+        <line x1="720" y1="305" x2="610" y2="310" class="arrow" />
+        <text x="635" y="325" class="flow-label">Read (Query Data)</text>
+
+        <!-- Legend -->
+        <rect x="30" y="545" width="860" height="55" fill="#fafafa" stroke="#ccc" rx="6" />
+        <text x="50" y="568" style="font-size:11px;font-weight:700;fill:#333;">LEGEND:</text>
+        <rect x="120" y="555" width="40" height="22" class="entity-rect" style="stroke-width:1.2;" />
+        <text x="170" y="571" style="font-size:11px;fill:#333;">External Entity</text>
+        <rect x="270" y="555" width="40" height="22" class="process-rect" style="stroke-width:1.2;" />
+        <text x="320" y="571" style="font-size:11px;fill:#333;">Process</text>
+        <rect x="400" y="555" width="40" height="22" class="store-rect" style="stroke-width:1.2;" />
+        <text x="450" y="571" style="font-size:11px;fill:#333;">Data Store</text>
+        <line x1="540" y1="566" x2="580" y2="566" class="arrow" style="stroke-width:1.2;" />
+        <text x="590" y="571" style="font-size:11px;fill:#333;">Data Flow</text>
+        <line x1="670" y1="566" x2="710" y2="566" class="arrow-back" style="stroke-width:1.2;" />
+        <text x="720" y="571" style="font-size:11px;fill:#333;">Response Flow</text>
+    </svg>
+</body>
+
+</html>

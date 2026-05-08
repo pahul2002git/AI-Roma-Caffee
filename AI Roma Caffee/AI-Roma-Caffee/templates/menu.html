@@ -1,0 +1,543 @@
+{% extends "base.html" %}
+{% block title %}Menu{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <h1 class="section-title">Signature Menu</h1>
+    <p>Slow-crafted drinks, handmade patisserie, and artisan desserts — designed for the most discerning palate.</p>
+  </div>
+</section>
+
+{% set ns = namespace(current_cat='') %}
+{% for item in items %}
+{% if item.category != ns.current_cat %}
+{% if ns.current_cat != '' %}</div>
+</div>
+</section>{% endif %}
+{% set ns.current_cat = item.category %}
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">{{ item.category }}</h2>
+    <div class="menu-grid">
+      {% endif %}
+      <div class="glass menu-item" id="item-{{ item.id }}">
+        <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy" />
+        <h4>{{ item.name }}</h4>
+        <p>{{ item.description }}</p>
+        <span class="price">₹{{ item.price }}</span>
+        <button class="button primary add-cart-btn"
+          onclick="addToCart('{{ item.id }}', `{{ item.name | e }}`, {{ item.price }})">
+          Add to Cart
+        </button>
+      </div>
+      {% endfor %}
+      {% if ns.current_cat != '' %}
+    </div>
+  </div>
+</section>{% endif %}
+
+<section id="cart-section" class="section">
+  <div class="container">
+    <div class="glass-strong cart-panel">
+      <div class="cart-header">
+        <h2 class="section-title">Your Cart</h2>
+        <p class="section-subtitle">Review your picks, then place your order.</p>
+      </div>
+      <div id="cart-empty" class="cart-empty" style="display:none; color: var(--text-muted);">
+        Your cart is empty. Browse the menu above to add sweet treats.
+      </div>
+      <div id="cart-list" class="cart-list"></div>
+      <div class="cart-footer">
+        <div class="cart-total-wrap">
+          <span>Total</span>
+          <strong id="cart-total">₹0</strong>
+        </div>
+        {% if current_user.is_authenticated %}
+        <button id="place-order-btn" class="button primary" onclick="placeOrder()">Place Order</button>
+        {% else %}
+        <a href="{{ url_for('login') }}" class="button primary">Login to Order</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Spin Wheel Floating Button -->
+<div id="spin-trigger" onclick="openSpinWheel()" title="Spin to Win a Discount!">
+  🎰 <span class="spin-trigger-text">Spin & Win</span>
+</div>
+
+<!-- Spin Wheel Modal -->
+<div id="spin-modal" class="spin-overlay" onclick="if(event.target===this) closeSpinWheel()">
+  <div class="spin-card glass-strong">
+    <button class="spin-close" onclick="closeSpinWheel()">✕</button>
+    <h2 style="font-family:'Playfair Display',serif; text-align:center; margin-bottom:4px;">🎰 Spin & Win</h2>
+    <p style="text-align:center; color:var(--text-muted); font-size:0.85rem; margin-bottom:18px;">
+      Cart must be above <strong style="color:#f6d18b;">₹500</strong> to spin!
+    </p>
+
+    <div class="spin-wheel-wrap">
+      <div class="spin-pointer">▼</div>
+      <canvas id="spin-canvas" width="320" height="320"></canvas>
+    </div>
+
+    <button id="spin-btn" class="button primary"
+      style="width:100%; justify-content:center; margin-top:18px; font-size:1rem; padding:14px;" onclick="spinWheel()">
+      Spin the Wheel!
+    </button>
+
+    <div id="spin-result" style="display:none; text-align:center; margin-top:16px;">
+      <div id="confetti-container"></div>
+      <h3 id="spin-result-text" style="font-family:'Playfair Display',serif; font-size:1.3rem; color:#f6d18b;"></h3>
+      <p id="spin-result-sub" style="color:var(--text-muted); font-size:0.85rem; margin-top:4px;"></p>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Floating Spin Button */
+  #spin-trigger {
+    position: fixed;
+    bottom: 100px;
+    right: 28px;
+    background: linear-gradient(135deg, #f6d18b, #f2b769);
+    color: #1a0f0a;
+    font-weight: 700;
+    padding: 14px 20px;
+    border-radius: 50px;
+    cursor: pointer;
+    z-index: 90;
+    box-shadow: 0 8px 28px rgba(246, 209, 139, 0.45);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.92rem;
+    animation: spinPulse 2s ease-in-out infinite;
+    transition: transform 0.2s;
+  }
+
+  #spin-trigger:hover {
+    transform: scale(1.08);
+  }
+
+  @keyframes spinPulse {
+
+    0%,
+    100% {
+      box-shadow: 0 8px 28px rgba(246, 209, 139, 0.45);
+    }
+
+    50% {
+      box-shadow: 0 8px 40px rgba(246, 209, 139, 0.75), 0 0 20px rgba(246, 209, 139, 0.3);
+    }
+  }
+
+  /* Modal */
+  .spin-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 16px;
+  }
+
+  .spin-overlay.active {
+    display: flex;
+  }
+
+  .spin-card {
+    width: min(420px, 94vw);
+    padding: 28px;
+    border-radius: 24px;
+    position: relative;
+    animation: spinModalIn 0.3s ease;
+  }
+
+  @keyframes spinModalIn {
+    from {
+      opacity: 0;
+      transform: scale(0.9) translateY(20px);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .spin-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+    cursor: pointer;
+    font-size: 1rem;
+  }
+
+  /* Wheel */
+  .spin-wheel-wrap {
+    position: relative;
+    width: 320px;
+    height: 320px;
+    margin: 0 auto;
+  }
+
+  .spin-pointer {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.8rem;
+    color: #f6d18b;
+    z-index: 5;
+    filter: drop-shadow(0 2px 6px rgba(246, 209, 139, 0.6));
+  }
+
+  #spin-canvas {
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px rgba(246, 209, 139, 0.3), 0 0 30px rgba(246, 209, 139, 0.15);
+  }
+
+  /* Confetti */
+  #confetti-container {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 210;
+  }
+
+  .confetti-piece {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    opacity: 0;
+    animation: confettiFall 1.5s ease-out forwards;
+  }
+
+  @keyframes confettiFall {
+    0% {
+      opacity: 1;
+      transform: translateY(0) rotate(0deg) scale(1);
+    }
+
+    100% {
+      opacity: 0;
+      transform: translateY(60vh) rotate(720deg) scale(0.3);
+    }
+  }
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let cart = JSON.parse(localStorage.getItem('airomacafe_cart') || '{}');
+
+  function renderCartCount() {
+    let totalQty = 0;
+    for (const id in cart) totalQty += cart[id].qty || 0;
+    document.getElementById('nav-cart-count').textContent = totalQty;
+  }
+
+  function addToCart(id, name, price) {
+    if (!cart[id]) cart[id] = { name, price, qty: 0 };
+    cart[id].qty += 1;
+    saveCart();
+    renderCart();
+    flashAddedFeedback(id);
+  }
+
+  function flashAddedFeedback(id) {
+    const btn = document.querySelector(`#item-${id} .add-cart-btn`);
+    if (!btn) return;
+    const orig = btn.textContent;
+    btn.textContent = '✓ Added!';
+    btn.style.background = 'rgba(100,200,130,0.85)';
+    btn.disabled = true; // Disable to prevent accidental double-clicks
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.style.background = '';
+      btn.disabled = false;
+    }, 1200);
+  }
+
+  function saveCart() {
+    localStorage.setItem('airomacafe_cart', JSON.stringify(cart));
+  }
+
+  function renderCart() {
+    const list = document.getElementById('cart-list');
+    const emptyMsg = document.getElementById('cart-empty');
+    list.innerHTML = '';
+    let total = 0, totalQty = 0;
+    const entries = Object.entries(cart).filter(([, v]) => v.qty > 0);
+
+    if (!entries.length) {
+      emptyMsg.style.display = 'block';
+    } else {
+      emptyMsg.style.display = 'none';
+      entries.forEach(([id, item]) => {
+        total += item.price * item.qty;
+        totalQty += item.qty;
+        const div = document.createElement('div');
+        div.className = 'cart-row';
+        div.innerHTML = `
+                    <div class="cart-item-meta">
+                        <h4>${item.name}</h4>
+                        <p>₹${item.price} × ${item.qty}</p>
+                    </div>
+                    <div class="cart-actions">
+                        <button class="qty-btn" onclick="updateQty('${id}', -1)">−</button>
+                        <span class="qty-value">${item.qty}</span>
+                        <button class="qty-btn" onclick="updateQty('${id}', 1)">+</button>
+                        <button class="remove-btn" onclick="removeItem('${id}')">✕ Remove</button>
+                    </div>`;
+        list.appendChild(div);
+      });
+    }
+
+    document.getElementById('cart-total').textContent = '₹' + total.toLocaleString('en-IN');
+    document.getElementById('nav-cart-count').textContent = totalQty;
+  }
+
+  function updateQty(id, delta) {
+    cart[id].qty += delta;
+    if (cart[id].qty <= 0) delete cart[id];
+    saveCart();
+    renderCart();
+  }
+
+  function removeItem(id) {
+    delete cart[id];
+    saveCart();
+    renderCart();
+  }
+
+  async function placeOrder() {
+    const entries = Object.entries(cart).filter(([, v]) => v.qty > 0);
+    if (!entries.length) { alert('Your cart is empty!'); return; }
+
+    const btn = document.getElementById('place-order-btn');
+    btn.textContent = 'Placing Order...';
+    btn.disabled = true;
+
+    try {
+      const response = await fetch('/place_order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: cart })
+      });
+      const result = await response.json();
+      if (result.success) {
+        cart = {};
+        saveCart();
+        renderCart();
+        window.location.href = result.redirect || '/my_orders';
+      } else {
+        alert('Error: ' + (result.error || 'Unknown error.'));
+        btn.textContent = 'Place Order';
+        btn.disabled = false;
+      }
+    } catch (e) {
+      alert('Network error. Please try again.');
+      btn.textContent = 'Place Order';
+      btn.disabled = false;
+    }
+  }
+
+  renderCart();
+
+  // ═══════ SPIN THE WHEEL ═══════
+  {% raw %}
+  // Forced reset for testing: clears memory so the spin button always appears
+  localStorage.removeItem('airomacafe_spin_done');
+  localStorage.removeItem('airomacafe_discount');
+  
+  const segments = [
+    { label: '5% OFF', color: '#c0392b', discount: 5, type: 'percent' },
+    { label: 'Free Cookie 🍪', color: '#2980b9', discount: 0, type: 'cookie' },
+    { label: '10% OFF', color: '#27ae60', discount: 10, type: 'percent' },
+    { label: 'Try Again', color: '#7f8c8d', discount: 0, type: 'none' },
+    { label: '15% OFF', color: '#8e44ad', discount: 15, type: 'percent' },
+    { label: 'Free Cookie 🍪', color: '#d35400', discount: 0, type: 'cookie' },
+    { label: '20% OFF 🔥', color: '#f39c12', discount: 20, type: 'percent' },
+    { label: 'Better Luck', color: '#636e72', discount: 0, type: 'none' },
+  ];
+  const segCount = segments.length;
+  const segAngle = (2 * Math.PI) / segCount;
+  let hasSpun = !!localStorage.getItem('airomacafe_spin_done');
+
+  function drawWheel() {
+    const canvas = document.getElementById('spin-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const cx = 160, cy = 160, r = 150;
+
+    for (let i = 0; i < segCount; i++) {
+      const startA = i * segAngle - Math.PI / 2;
+      const endA = startA + segAngle;
+
+      // Segment
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, startA, endA);
+      ctx.closePath();
+      ctx.fillStyle = segments[i].color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Label
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(startA + segAngle / 2);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px Manrope, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(segments[i].label, r * 0.6, 5);
+      ctx.restore();
+    }
+
+    // Center circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, 22, 0, 2 * Math.PI);
+    ctx.fillStyle = '#1a0f0a';
+    ctx.fill();
+    ctx.strokeStyle = '#f6d18b';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#f6d18b';
+    ctx.font = 'bold 11px Manrope';
+    ctx.textAlign = 'center';
+    ctx.fillText('SPIN', 160, 164);
+  }
+
+  function openSpinWheel() {
+    document.getElementById('spin-modal').classList.add('active');
+    drawWheel();
+    const btn = document.getElementById('spin-btn');
+    if (hasSpun) {
+      btn.textContent = 'Already Spun!';
+      btn.disabled = true;
+      btn.style.opacity = '0.5';
+      const prev = JSON.parse(localStorage.getItem('airomacafe_discount') || 'null');
+      if (prev) {
+        document.getElementById('spin-result').style.display = 'block';
+        document.getElementById('spin-result-text').textContent = prev.label;
+        document.getElementById('spin-result-sub').textContent = 'Discount will apply at checkout.';
+      }
+    }
+  }
+
+  function closeSpinWheel() {
+    document.getElementById('spin-modal').classList.remove('active');
+  }
+
+  function spinWheel() {
+    // Check cart minimum ₹500
+    let cartTotal = 0;
+    for (const id in cart) cartTotal += (cart[id].price || 0) * (cart[id].qty || 0);
+    if (cartTotal < 500) {
+      alert('Your cart must be above ₹500 to spin! Current total: ₹' + cartTotal);
+      return;
+    }
+    if (hasSpun) return;
+
+    const btn = document.getElementById('spin-btn');
+    btn.textContent = 'Spinning...';
+    btn.disabled = true;
+
+    // Pick random winning segment
+    const winIdx = Math.floor(Math.random() * segCount);
+    // Calculate rotation: multiple full spins + land on segment
+    // Pointer is at top (12 o'clock), segments are drawn starting from top going clockwise
+    // We need to rotate the canvas so that winIdx segment aligns with the pointer
+    const targetAngle = (segCount - winIdx) * (360 / segCount) - (360 / segCount / 2);
+    const totalRotation = 360 * 6 + targetAngle; // 6 full spins + target
+
+    const canvas = document.getElementById('spin-canvas');
+    canvas.style.transition = 'transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)';
+    canvas.style.transform = `rotate(${totalRotation}deg)`;
+
+    setTimeout(() => {
+      hasSpun = true;
+      localStorage.setItem('airomacafe_spin_done', '1');
+      const prize = segments[winIdx];
+
+      // Save discount
+      if (prize.type !== 'none') {
+        localStorage.setItem('airomacafe_discount', JSON.stringify({
+          label: prize.label,
+          discount: prize.discount,
+          type: prize.type
+        }));
+      }
+
+      // Show result
+      const resultDiv = document.getElementById('spin-result');
+      const resultText = document.getElementById('spin-result-text');
+      const resultSub = document.getElementById('spin-result-sub');
+      resultDiv.style.display = 'block';
+
+      if (prize.type === 'none') {
+        resultText.textContent = '😅 ' + prize.label;
+        resultSub.textContent = 'No worries — the coffee is still amazing!';
+      } else if (prize.type === 'cookie') {
+        resultText.textContent = '🍪 You Won a Free Cookie!';
+        resultSub.textContent = 'Added to your next order at checkout!';
+        launchConfetti();
+      } else {
+        resultText.textContent = '🎉 You Won ' + prize.label + '!';
+        resultSub.textContent = 'Discount will auto-apply at checkout.';
+        launchConfetti();
+      }
+
+      btn.textContent = 'Already Spun!';
+      btn.style.opacity = '0.5';
+
+      // Hide trigger button
+      document.getElementById('spin-trigger').style.display = 'none';
+
+    }, 4200);
+  }
+
+  function launchConfetti() {
+    const container = document.getElementById('confetti-container');
+    const colors = ['#f6d18b', '#f2b769', '#c0392b', '#2980b9', '#27ae60', '#8e44ad', '#f39c12', '#e74c3c', '#1abc9c'];
+    for (let i = 0; i < 60; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = Math.random() * 100 + 'vw';
+      piece.style.top = Math.random() * 30 + 'vh';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      piece.style.width = (6 + Math.random() * 8) + 'px';
+      piece.style.height = (6 + Math.random() * 8) + 'px';
+      piece.style.animationDelay = (Math.random() * 0.5) + 's';
+      piece.style.animationDuration = (1 + Math.random() * 1.5) + 's';
+      container.appendChild(piece);
+    }
+    setTimeout(() => { container.innerHTML = ''; }, 3000);
+  }
+
+  // Hide trigger if already spun
+  if (hasSpun) {
+    const trig = document.getElementById('spin-trigger');
+    if (trig) trig.style.display = 'none';
+  }
+
+  // Draw wheel on load
+  drawWheel();
+  {% endraw %}
+</script>
+{% endblock %}

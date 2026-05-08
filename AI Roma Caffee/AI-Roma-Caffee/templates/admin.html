@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<section class="section">
+    <div class="container">
+        <h2 class="section-title">Admin Dashboard</h2>
+
+        <!-- ======= ADD NEW MENU ITEM ======= -->
+        <div class="glass-strong" style="padding: 24px; margin-top: 20px;">
+            <h3>Add New Menu Item</h3>
+            <form method="POST" action="{{ url_for('admin_add_item') }}"
+                style="margin-top:15px; display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <input type="text" name="name" placeholder="Item Name *" required class="admin-input">
+                <input type="text" name="category" placeholder="Category (e.g. Signature Coffee)" class="admin-input">
+                <input type="number" name="price" placeholder="Price (&#8377;) *" step="0.01" required class="admin-input">
+                <input type="url" name="image_url" placeholder="Image URL" class="admin-input">
+                <textarea name="description" placeholder="Description" rows="2" class="admin-input"
+                    style="grid-column:1/-1;"></textarea>
+                <div style="grid-column:1/-1;">
+                    <button type="submit" class="button primary">Add Item</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- ======= MANAGE MENU ITEMS ======= -->
+        <div class="glass-strong" style="padding: 24px; margin-top: 40px;">
+            <h3>Manage Menu Items ({{ items|length }})</h3>
+            <div style="margin-top: 15px;">
+                {% for item in items %}
+                <div class="glass admin-item-card" id="item-row-{{ item.id }}">
+                    <div class="admin-item-info">
+                        <div>
+                            <strong>{{ item.name }}</strong>
+                            <span class="admin-category-badge">{{ item.category }}</span>
+                            {% if not item.is_available %}
+                            <span style="color:#ff6b6b; font-size:0.75rem; margin-left:6px;">Unavailable</span>
+                            {% endif %}
+                        </div>
+                        <span style="color:#f6d18b; font-weight:600;">&#8377;{{ item.price }}</span>
+                    </div>
+                    <div class="admin-item-actions">
+                        <button class="button ghost admin-btn" onclick="toggleEditForm({{ item.id }})">Edit</button>
+                        <form method="POST" action="{{ url_for('admin_delete_item', item_id=item.id) }}"
+                            style="display:inline;" onsubmit="return confirm('Delete {{ item.name }}?');">
+                            <button type="submit" class="button admin-btn admin-btn-danger">Delete</button>
+                        </form>
+                    </div>
+
+                    <!-- Edit Form (hidden by default) -->
+                    <form method="POST" action="{{ url_for('admin_edit_item', item_id=item.id) }}"
+                        id="edit-form-{{ item.id }}" class="admin-edit-form" style="display:none;">
+                        <input type="text" name="name" value="{{ item.name }}" placeholder="Name" class="admin-input"
+                            required>
+                        <input type="text" name="category" value="{{ item.category }}" placeholder="Category"
+                            class="admin-input">
+                        <input type="number" name="price" value="{{ item.price }}" placeholder="Price" step="0.01"
+                            class="admin-input" required>
+                        <input type="url" name="image_url" value="{{ item.image_url }}" placeholder="Image URL"
+                            class="admin-input">
+                        <textarea name="description" placeholder="Description" rows="2"
+                            class="admin-input">{{ item.description }}</textarea>
+                        <label class="admin-toggle-label">
+                            <input type="checkbox" name="is_available" {{ 'checked' if item.is_available }}>
+                            Available on Menu
+                        </label>
+                        <div style="display:flex; gap:8px; margin-top:8px;">
+                            <button type="submit" class="button primary admin-btn">Save Changes</button>
+                            <button type="button" class="button ghost admin-btn"
+                                onclick="toggleEditForm({{ item.id }})">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ======= GUEST ORDERS ======= -->
+        <div class="glass-strong" style="padding: 24px; margin-top: 40px; overflow-x: auto;">
+            <h3>All Guest Orders ({{ orders|length }})</h3>
+            {% if orders %}
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User</th>
+                        <th>Items</th>
+                        <th>Date</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td>#{{ order.id }}</td>
+                        <td>{{ order.user.username }}</td>
+                        <td style="font-size:0.82rem; max-width:200px;">
+                            {% for oi in order.items %}
+                            {{ oi.menu_item.name if oi.menu_item else 'Unavailable item' }} x{{ oi.quantity }}{% if not loop.last %}, {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td>{{ order.created_at.strftime('%d %b %H:%M') }}</td>
+                        <td style="color:#f6d18b; font-weight:600;">&#8377;{{ order.total_price }}</td>
+                        <td>
+                            <span class="status-badge
+                                {% if order.status == 'Paid' %}status-paid
+                                {% elif order.status == 'Preparing' %}status-preparing
+                                {% elif order.status == 'Ready' %}status-ready
+                                {% elif order.status == 'Delivered' %}status-delivered
+                                {% elif order.status == 'Cancelled' %}status-cancelled
+                                {% else %}status-pending{% endif %}">
+                                {{ order.status }}
+                            </span>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id) }}"
+                                style="display:flex; gap:6px; align-items:center;">
+                                <select name="status" class="admin-select">
+                                    {% for s in ['Awaiting Payment', 'Paid', 'Preparing', 'Ready', 'Delivered',
+                                    'Cancelled'] %}
+                                    <option value="{{ s }}" {{ 'selected' if order.status==s }}>{{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="button primary admin-btn"
+                                    style="padding:6px 12px;">Update</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('admin_delete_order', order_id=order.id) }}"
+                                style="display:inline;"
+                                onsubmit="return confirm('Delete Order #{{ order.id }}? This will also remove its payment records.');">
+                                <button type="submit" class="button admin-btn admin-btn-danger"
+                                    style="padding:6px 12px;">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="margin-top:15px; color:var(--text-muted);">No orders yet.</p>
+            {% endif %}
+        </div>
+
+        <!-- ======= PAYMENT LOGS ======= -->
+        <div class="glass-strong" style="padding: 24px; margin-top: 40px; overflow-x: auto;">
+            <h3>Payment Logs ({{ payments|length }})</h3>
+            {% if payments %}
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Txn ID</th>
+                        <th>Order</th>
+                        <th>User</th>
+                        <th>Method</th>
+                        <th>Details</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in payments %}
+                    <tr>
+                        <td style="font-family:monospace; font-size:0.8rem;">{{ p.transaction_id }}</td>
+                        <td>#{{ p.order_id }}</td>
+                        <td>{{ p.user.username }}</td>
+                        <td>
+                            {% if p.method == 'card' %}Card
+                            {% elif p.method == 'upi' %}UPI
+                            {% else %}COD{% endif %}
+                        </td>
+                        <td style="font-size:0.82rem;">
+                            {% if p.method == 'card' %}**** {{ p.card_last_four }} ({{ p.card_holder }})
+                            {% elif p.method == 'upi' %}{{ p.upi_id }}
+                            {% else %}Pay on delivery{% endif %}
+                        </td>
+                        <td style="color:#f6d18b; font-weight:600;">&#8377;{{ p.amount }}</td>
+                        <td><span class="status-badge status-paid">{{ p.status }}</span></td>
+                        <td style="font-size:0.82rem;">{{ p.paid_at.strftime('%d %b %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="margin-top:15px; color:var(--text-muted);">No payments recorded yet.</p>
+            {% endif %}
+        </div>
+
+    </div>
+</section>
+
+<style>
+    .admin-input {
+        width: 100%;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 0.88rem;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(246, 209, 139, 0.2);
+        color: #ede0c8;
+        outline: none;
+        transition: border-color 0.2s;
+        box-sizing: border-box;
+    }
+
+    .admin-input:focus {
+        border-color: #f6d18b;
+    }
+
+    .admin-input::placeholder {
+        color: rgba(237, 224, 200, 0.35);
+    }
+
+    .admin-item-card {
+        padding: 16px;
+        margin-bottom: 10px;
+        border-radius: 14px;
+    }
+
+    .admin-item-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .admin-item-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .admin-category-badge {
+        background: rgba(246, 209, 139, 0.15);
+        color: #f6d18b;
+        padding: 2px 10px;
+        border-radius: 20px;
+        font-size: 0.72rem;
+        margin-left: 8px;
+    }
+
+    .admin-btn {
+        padding: 6px 14px !important;
+        font-size: 0.8rem !important;
+    }
+
+    .admin-btn-danger {
+        background: rgba(255, 80, 80, 0.15) !important;
+        border: 1px solid rgba(255, 80, 80, 0.4) !important;
+        color: #ff6b6b !important;
+    }
+
+    .admin-btn-danger:hover {
+        background: rgba(255, 80, 80, 0.3) !important;
+    }
+
+    .admin-edit-form {
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(246, 209, 139, 0.12);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .admin-edit-form textarea {
+        grid-column: 1 / -1;
+    }
+
+    .admin-toggle-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+        color: #ede0c8;
+        grid-column: 1 / -1;
+    }
+
+    .admin-toggle-label input[type="checkbox"] {
+        accent-color: #f6d18b;
+        width: 16px;
+        height: 16px;
+    }
+
+    .admin-table {
+        width: 100%;
+        border-collapse: collapse;
+        color: var(--text-main);
+        margin-top: 15px;
+    }
+
+    .admin-table thead tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        text-align: left;
+    }
+
+    .admin-table th,
+    .admin-table td {
+        padding: 12px;
+    }
+
+    .admin-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .admin-table tbody tr:hover {
+        background: rgba(246, 209, 139, 0.04);
+    }
+
+    .admin-select {
+        background: rgba(255, 255, 255, 0.07);
+        color: #ede0c8;
+        border: 1px solid rgba(246, 209, 139, 0.2);
+        border-radius: 8px;
+        padding: 6px 8px;
+        font-size: 0.8rem;
+        outline: none;
+    }
+
+    .admin-select option {
+        background: #1a1209;
+        color: #ede0c8;
+    }
+
+    .status-badge {
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .status-paid {
+        background: rgba(100, 200, 130, 0.2);
+        color: #7fdf8c;
+    }
+
+    .status-preparing {
+        background: rgba(246, 209, 139, 0.2);
+        color: #f6d18b;
+    }
+
+    .status-ready {
+        background: rgba(100, 180, 255, 0.2);
+        color: #7fc4ff;
+    }
+
+    .status-delivered {
+        background: rgba(160, 120, 255, 0.2);
+        color: #b89cff;
+    }
+
+    .status-cancelled {
+        background: rgba(255, 80, 80, 0.15);
+        color: #ff6b6b;
+    }
+
+    .status-pending {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-muted);
+    }
+</style>
+
+<script>
+    function toggleEditForm(id) {
+        const form = document.getElementById('edit-form-' + id);
+        form.style.display = form.style.display === 'none' ? 'grid' : 'none';
+    }
+</script>
+{% endblock %}
+

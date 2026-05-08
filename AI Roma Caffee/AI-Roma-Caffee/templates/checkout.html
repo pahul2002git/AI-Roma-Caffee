@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+<section class="section">
+    <div class="container" style="max-width:620px;">
+        <div class="glass-strong" style="padding: 36px;">
+            <h2 class="section-title">Secure Checkout</h2>
+            <p class="section-subtitle">Order #{{ order.id }} &mdash; Total: <strong style="color:#f6d18b;">&#8377;{{
+                    order.total_price }}</strong></p>
+
+            <div class="glass" style="padding:16px; margin:20px 0;">
+                <h4 style="margin-bottom:10px;">Order Summary</h4>
+                {% for item in order.items %}
+                <div
+                    style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+                    <span>{{ item.menu_item.name if item.menu_item else 'Unavailable item' }} &times; {{ item.quantity }}</span>
+                    <span>&#8377;{{ item.price_at_time * item.quantity }}</span>
+                </div>
+                {% endfor %}
+                <div
+                    style="display:flex; justify-content:space-between; padding:10px 0 0; font-weight:700; color:#f6d18b;">
+                    <span>Subtotal</span>
+                    <span>&#8377;{{ order.total_price }}</span>
+                </div>
+
+                <!-- Discount display (injected by JS) -->
+                <div id="discount-row" style="display:none; padding:8px 0 0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:#7fdf8c; font-size:0.9rem;">&#127920; <span id="discount-label"></span></span>
+                        <span style="color:#7fdf8c; font-weight:600;" id="discount-amount"></span>
+                    </div>
+                    <div
+                        style="display:flex; justify-content:space-between; padding:8px 0 0; font-weight:700; font-size:1.1rem; color:#f6d18b; border-top:1px solid rgba(246,209,139,0.2); margin-top:8px;">
+                        <span>You Pay</span>
+                        <span id="final-total">&#8377;{{ order.total_price }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('process_payment') }}" id="payment-form">
+                <input type="hidden" name="order_id" value="{{ order.id }}">
+
+                <h4 style="margin-bottom:12px;">Select Payment Method</h4>
+                <div class="payment-tabs">
+                    <label class="payment-tab active" onclick="switchTab('card', this)">
+                        <input type="radio" name="payment_method" value="card" checked style="display:none;">
+                        &#128179; Card
+                    </label>
+                    <label class="payment-tab" onclick="switchTab('upi', this)">
+                        <input type="radio" name="payment_method" value="upi" style="display:none;">
+                        &#128241; UPI
+                    </label>
+                    <label class="payment-tab" onclick="switchTab('cod', this)">
+                        <input type="radio" name="payment_method" value="cod" style="display:none;">
+                        &#128181; Cash on Delivery
+                    </label>
+                </div>
+
+                <!-- Card Fields -->
+                <div id="card-fields" class="payment-fields">
+                    <input type="text" name="card_number" id="card_number" placeholder="Card Number (16 digits)"
+                        maxlength="19" oninput="formatCard(this)" autocomplete="off">
+                    <input type="text" name="card_holder" placeholder="Cardholder Name" autocomplete="off">
+                    <div style="display:flex; gap:12px;">
+                        <input type="text" name="card_expiry" placeholder="MM/YY" maxlength="5"
+                            oninput="formatExpiry(this)" style="flex:1;">
+                        <input type="text" name="card_cvv" placeholder="CVV" maxlength="3"
+                            oninput="this.value=this.value.replace(/[^0-9]/g,'')" style="flex:1;">
+                    </div>
+                </div>
+
+                <!-- UPI Fields -->
+                <div id="upi-fields" class="payment-fields" style="display:none;">
+                    <input type="text" name="upi_id" placeholder="Enter UPI ID (e.g. name@upi)" autocomplete="off">
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
+                        Supported: Google Pay, PhonePe, Paytm, BHIM UPI
+                    </p>
+                </div>
+
+                <!-- COD Fields -->
+                <div id="cod-fields" class="payment-fields" style="display:none;">
+                    <div class="glass" style="padding:16px; text-align:center;">
+                        <p style="font-size:1rem;">&#128181; Pay <strong style="color:#f6d18b;">&#8377;{{ order.total_price
+                                }}</strong> at the time of delivery.</p>
+                        <p style="font-size:0.8rem; margin-top:8px; color:var(--text-muted);">No advance payment
+                            required.</p>
+                    </div>
+                </div>
+
+                <button type="submit" class="button primary" id="pay-btn"
+                    style="width:100%; justify-content:center; margin-top:20px; font-size:1rem; padding:14px;">
+                    Pay &#8377;{{ order.total_price }}
+                </button>
+
+                <p style="text-align:center; margin-top:12px; font-size:0.75rem; color:var(--text-muted);">
+                    &#128274; This is a simulated payment gateway. No real money is charged.
+                </p>
+            </form>
+        </div>
+
+        <!-- AI Suggestions -->
+        {% if suggestions %}
+        <div class="glass-strong" style="padding: 28px; margin-top: 24px;">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+                <span style="font-size:1.4rem;">&#129302;</span>
+                <div>
+                    <h3 style="font-family:'Playfair Display',serif; font-size:1.2rem;">Roma AI Suggests</h3>
+                    <p style="font-size:0.8rem; color:var(--text-muted);">Curated picks that pair perfectly with your
+                        order</p>
+                </div>
+            </div>
+            <div class="ai-suggest-grid">
+                {% for s in suggestions %}
+                <div class="ai-suggest-card glass">
+                    <img src="{{ s.image_url }}" alt="{{ s.name }}" loading="lazy">
+                    <div class="ai-suggest-body">
+                        <h4>{{ s.name }}</h4>
+                        <p class="ai-suggest-reason">{{ s.ai_reason }}</p>
+                        <div class="ai-suggest-footer">
+                            <span style="color:#f6d18b; font-weight:700;">&#8377;{{ s.price }}</span>
+                            <button class="button primary ai-add-btn"
+                                onclick="addSuggestion('{{ s.id }}', '{{ s.name | e }}', {{ s.price }}); this.textContent='&#10003; Added!'; this.disabled=true;">
+                                + Add
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</section>
+
+<style>
+    .payment-tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+
+    .payment-tab {
+        flex: 1;
+        text-align: center;
+        padding: 12px;
+        border-radius: 12px;
+        cursor: pointer;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(246, 209, 139, 0.15);
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+    }
+
+    .payment-tab.active {
+        background: rgba(246, 209, 139, 0.15);
+        border-color: #f6d18b;
+        color: #f6d18b;
+        font-weight: 600;
+    }
+
+    .payment-tab:hover {
+        border-color: rgba(246, 209, 139, 0.5);
+    }
+
+    .payment-fields {
+        margin-top: 6px;
+    }
+
+    .payment-fields input {
+        width: 100%;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+        border-radius: 10px;
+        font-size: 0.92rem;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(246, 209, 139, 0.2);
+        color: #ede0c8;
+        outline: none;
+        transition: border-color 0.2s;
+        box-sizing: border-box;
+    }
+
+    .payment-fields input:focus {
+        border-color: #f6d18b;
+    }
+
+    .payment-fields input::placeholder {
+        color: rgba(237, 224, 200, 0.35);
+    }
+
+    .ai-suggest-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 14px;
+    }
+
+    .ai-suggest-card {
+        border-radius: 16px;
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ai-suggest-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(246, 209, 139, 0.15);
+    }
+
+    .ai-suggest-card img {
+        width: 100%;
+        height: 120px;
+        object-fit: cover;
+    }
+
+    .ai-suggest-body {
+        padding: 12px 14px;
+    }
+
+    .ai-suggest-body h4 {
+        font-family: 'Playfair Display', serif;
+        font-size: 0.95rem;
+        margin-bottom: 4px;
+    }
+
+    .ai-suggest-reason {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-bottom: 10px;
+    }
+
+    .ai-suggest-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .ai-add-btn {
+        padding: 6px 14px !important;
+        font-size: 0.78rem !important;
+        border-radius: 10px !important;
+    }
+</style>
+
+<script>
+    function switchTab(method, tabEl) {
+        document.querySelectorAll('.payment-tab').forEach(t => t.classList.remove('active'));
+        if (tabEl) tabEl.classList.add('active');
+
+        document.getElementById('card-fields').style.display = method === 'card' ? 'block' : 'none';
+        document.getElementById('upi-fields').style.display = method === 'upi' ? 'block' : 'none';
+        document.getElementById('cod-fields').style.display = method === 'cod' ? 'block' : 'none';
+
+        var btn = document.getElementById('pay-btn');
+        btn.innerHTML = method === 'cod' ? 'Confirm Order (COD)' : 'Pay &#8377;{{ order.total_price }}';
+    }
+
+    function formatCard(el) {
+        var v = el.value.replace(/\D/g, '').substring(0, 16);
+        el.value = v.replace(/(.{4})/g, '$1 ').trim();
+    }
+
+    function formatExpiry(el) {
+        var v = el.value.replace(/\D/g, '').substring(0, 4);
+        if (v.length >= 3) v = v.substring(0, 2) + '/' + v.substring(2);
+        el.value = v;
+    }
+
+    document.getElementById('payment-form').addEventListener('submit', function (e) {
+        var method = document.querySelector('input[name="payment_method"]:checked').value;
+        var btn = document.getElementById('pay-btn');
+
+        if (method === 'card') {
+            var num = document.getElementById('card_number').value.replace(/\s/g, '');
+            if (num.length !== 16 || !/^\d+$/.test(num)) {
+                e.preventDefault(); alert('Enter a valid 16-digit card number.'); return;
+            }
+        }
+
+        btn.textContent = 'Processing...';
+        btn.disabled = true;
+    });
+
+    {% raw %}
+    function addSuggestion(id, name, price) {
+        var cart = JSON.parse(localStorage.getItem('airomacafe_cart') || '{}');
+        if (!cart[id]) cart[id] = { name: name, price: price, qty: 0 };
+        cart[id].qty += 1;
+        localStorage.setItem('airomacafe_cart', JSON.stringify(cart));
+        var badge = document.getElementById('nav-cart-count');
+        if (badge) {
+            var total = 0;
+            for (var k in cart) total += cart[k].qty || 0;
+            badge.textContent = total;
+        }
+    }
+    {% endraw %}
+
+    // Apply spin wheel discount
+    (function () {
+        var disc = JSON.parse(localStorage.getItem('airomacafe_discount') || 'null');
+        if (!disc) return;
+        var subtotal = {{ order.total_price }};
+        var savings = 0;
+    var label = '';
+    if (disc.type === 'percent') {
+        savings = Math.round(subtotal * disc.discount / 100);
+        label = disc.label + ' (Spin and Win)';
+    } else if (disc.type === 'cookie') {
+        label = 'Free Cookie added to your order!';
+    }
+    var discRow = document.getElementById('discount-row');
+    if (discRow) discRow.style.display = 'block';
+    var dl = document.getElementById('discount-label');
+    if (dl) dl.textContent = label;
+    if (savings > 0) {
+        var da = document.getElementById('discount-amount');
+        if (da) da.textContent = '- Rs.' + savings;
+        var ft = document.getElementById('final-total');
+        if (ft) ft.textContent = 'Rs.' + (subtotal - savings);
+        var btn = document.getElementById('pay-btn');
+        if (btn) btn.textContent = 'Pay Rs.' + (subtotal - savings);
+    } else {
+        var da2 = document.getElementById('discount-amount');
+        if (da2) da2.textContent = 'FREE';
+    }
+    }) ();
+</script>
+{% endblock %}
